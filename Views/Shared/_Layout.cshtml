@@ -1,4 +1,4 @@
-﻿@{
+@{
     string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Dashboard";
     string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
 }
@@ -64,13 +64,47 @@
                     </li>
                 </ul>
 
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
                     <a class="btn btn-sm btn-outline-light" asp-controller="Transactions" asp-action="Create">
                         <i class="bi bi-plus-lg me-1"></i>Saisir
                     </a>
                     <a class="btn btn-sm btn-gold px-3" asp-controller="Transactions" asp-action="Import">
                         <i class="bi bi-shield-check me-1"></i>Coffre CSV & Import
                     </a>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-warning dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-check-fill me-1"></i>@User.Identity.Name
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li>
+                                    <a class="dropdown-item" asp-controller="Account" asp-action="UserManagement">
+                                        <i class="bi bi-people me-2"></i>Utilisateurs
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item text-danger">
+                                            <i class="bi bi-box-arrow-right me-2"></i>Déconnexion
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <a class="btn btn-sm btn-outline-warning" asp-controller="Account" asp-action="Login">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Connexion
+                        </a>
+                        <a class="btn btn-sm btn-light text-dark fw-semibold" asp-controller="Account" asp-action="Register">
+                            Inscription
+                        </a>
+                    }
                 </div>
             </div>
         </div>
@@ -95,7 +129,7 @@
                 <span><strong>Dinari TND</strong> · Protection cryptographique SHA-256 active (aucune perte de données lors des imports CSV)</span>
             </div>
             <div>
-                <span>Précision monétaire : <code class="text-warning">0.000 TND</code> (Millimes) · ASP.NET Core MVC &amp; SQLite</span>
+                <span>Précision monétaire : <code class="text-warning">0.000 TND</code> (Millimes) · ASP.NET Core MVC, Identity &amp; SQL Server</span>
             </div>
         </div>
     </footer>

@@ -1,0 +1,86 @@
+@model Dinari.Models.RegisterViewModel
+@{
+    ViewData["Title"] = "Créer un compte Dinari";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="card card-dinari overflow-hidden">
+            <div class="card-hero-dark p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-warning text-dark p-2 fs-4">
+                        <i class="bi bi-person-plus-fill"></i>
+                    </span>
+                    <div>
+                        <h4 class="mb-0 fw-bold">Créer un compte Dinari</h4>
+                        <small class="text-white-50">ASP.NET Core Identity · Profil financier personnel en TND</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+                <form asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-semibold"></label>
+                        <input asp-for="Email" class="form-control" placeholder="prenom.nom@exemple.tn" autocomplete="email" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label fw-semibold"></label>
+                            <input asp-for="FullName" class="form-control" placeholder="Ex: Amine Ben Salem" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="City" class="form-label fw-semibold"></label>
+                            <input asp-for="City" class="form-control" placeholder="Ex: Tunis, Sfax, Sousse..." />
+                            <span asp-validation-for="City" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="MonthlySavingsGoalTnd" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <input asp-for="MonthlySavingsGoalTnd" class="form-control font-mono-tnd" type="number" step="0.001" min="0" />
+                            <span class="input-group-text fw-semibold">TND</span>
+                        </div>
+                        <span asp-validation-for="MonthlySavingsGoalTnd" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label fw-semibold"></label>
+                            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword" class="form-label fw-semibold"></label>
+                            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-gold py-2">
+                            <i class="bi bi-check2-circle me-1"></i>Créer mon compte
+                        </button>
+                    </div>
+                </form>
+
+                <hr class="my-4" />
+                <div class="text-center small text-muted">
+                    Vous avez déjà un compte ?
+                    <a asp-action="Login" class="fw-semibold text-decoration-none">Se connecter</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,6 +1,6 @@
-using System.Data;
 using Dinari.Models;
 using Dinari.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dinari.Data;
@@ -13,17 +13,26 @@ public static class DbInitializer
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var csvService = scope.ServiceProvider.GetRequiredService<ICsvImportService>();
         var catService = scope.ServiceProvider.GetRequiredService<ICategorizationService>();
+        var userManager = scope.ServiceProvider.GetService<UserManager<ApplicationUser>>();
 
-        await context.Database.EnsureCreatedAsync();
-
-        if (context.Database.IsSqlite())
+        if (context.Database.IsRelational())
         {
-            await EnsureSchemaUpgradedAsync(context);
+            await context.Database.MigrateAsync();
         }
+        else
+        {
+            await context.Database.EnsureCreatedAsync();
+        }
+
+        if (userManager != null)
+        {
+            await SeedDefaultUserAsync(userManager);
+        }
+
+        await SeedBudgetCategoriesAsync(context);
 
         if (await context.Transactions.AnyAsync())
         {
-            // Ensure initial batch record exists if transactions were already seeded before
             if (!await context.CsvImportBatches.AnyAsync())
             {
                 var allTx = await context.Transactions.ToListAsync();
@@ -166,57 +175,82 @@ public static class DbInitializer
         await context.SaveChangesAsync();
     }
 
-    private static async Task EnsureSchemaUpgradedAsync(AppDbContext context)
+    private static async Task SeedDefaultUserAsync(UserManager<ApplicationUser> userManager)
     {
-        await context.Database.ExecuteSqlRawAsync(@"
-            CREATE TABLE IF NOT EXISTS ""CsvImportBatches"" (
-                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_CsvImportBatches"" PRIMARY KEY AUTOINCREMENT,
-                ""FileName"" TEXT NOT NULL,
-                ""ImportedAtUtc"" TEXT NOT NULL,
-                ""TotalRowsRead"" INTEGER NOT NULL,
-                ""ImportedCount"" INTEGER NOT NULL,
-                ""SkippedDuplicatesCount"" INTEGER NOT NULL,
-                ""TotalIncomeTnd"" TEXT NOT NULL,
-                ""TotalExpensesTnd"" TEXT NOT NULL,
-                ""PeriodCovered"" TEXT NOT NULL,
-                ""InterpretationSummary"" TEXT NOT NULL
-            );
-        ");
-
-        var existingColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var conn = context.Database.GetDbConnection();
-        bool wasClosed = conn.State == ConnectionState.Closed;
-        if (wasClosed)
+        const string demoEmail = "demo@dinari.tn";
+        var existingUser = await userManager.FindByEmailAsync(demoEmail);
+        if (existingUser != null)
         {
-            await conn.OpenAsync();
+            return;
         }
 
-        try
+        var demoUser = new ApplicationUser
         {
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "PRAGMA table_info('Transactions');";
-            using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            UserName = demoEmail,
+            Email = demoEmail,
+            EmailConfirmed = true,
+            FullName = "Yassine Dinari",
+            City = "Tunis",
+            MonthlySavingsGoalTnd = 500.000m
+        };
+
+        await userManager.CreateAsync(demoUser, "Dinari2026!");
+    }
+
+    private static async Task SeedBudgetCategoriesAsync(AppDbContext context)
+    {
+        if (await context.BudgetCategories.AnyAsync())
+        {
+            return;
+        }
+
+        var defaults = new List<BudgetCategory>
+        {
+            new()
             {
-                existingColumns.Add(reader.GetString(1));
-            }
-        }
-        finally
-        {
-            if (wasClosed)
+                Name = "Alimentation & Supermarché",
+                Description = "Courses hebdomadaires (Carrefour, Monoprix, Aziza, Magasin Général).",
+                MonthlyLimitTnd = 450.000m,
+                Category = TransactionCategory.Groceries
+            },
+            new()
             {
-                await conn.CloseAsync();
+                Name = "Cafés & Restaurants",
+                Description = "Sorties café, pâtisseries, fast-food et restaurants.",
+                MonthlyLimitTnd = 180.000m,
+                Category = TransactionCategory.DiningOut
+            },
+            new()
+            {
+                Name = "Logement & Factures",
+                Description = "Loyer mensuel, STEG, SONEDE et abonnement Internet.",
+                MonthlyLimitTnd = 850.000m,
+                Category = TransactionCategory.UtilitiesAndRent
+            },
+            new()
+            {
+                Name = "Transport & Carburant",
+                Description = "Carburant kiosques, péage autoroutes et trajets urbains.",
+                MonthlyLimitTnd = 220.000m,
+                Category = TransactionCategory.Transport
+            },
+            new()
+            {
+                Name = "Shopping & Loisirs",
+                Description = "Habillement, équipement, sport et divertissement.",
+                MonthlyLimitTnd = 200.000m,
+                Category = TransactionCategory.ShoppingAndEntertainment
+            },
+            new()
+            {
+                Name = "Santé & Pharmacie",
+                Description = "Consultations médicales et achats en pharmacie.",
+                MonthlyLimitTnd = 120.000m,
+                Category = TransactionCategory.Health
             }
-        }
+        };
 
-        if (!existingColumns.Contains("ImportBatchId"))
-        {
-            await context.Database.ExecuteSqlRawAsync(@"ALTER TABLE ""Transactions"" ADD COLUMN ""ImportBatchId"" INTEGER NULL;");
-        }
-
-        if (!existingColumns.Contains("SourceLabel"))
-        {
-            await context.Database.ExecuteSqlRawAsync(@"ALTER TABLE ""Transactions"" ADD COLUMN ""SourceLabel"" TEXT NOT NULL DEFAULT 'Socle Initial';");
-        }
+        await context.BudgetCategories.AddRangeAsync(defaults);
+        await context.SaveChangesAsync();
     }
 }
